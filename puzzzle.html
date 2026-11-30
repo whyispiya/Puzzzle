@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puzzzle</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <style>
+        *{
+            box-sizing:border-box;
+        }
+
+        body{
+            background-image:url(img/puzzzle_bg.png);
+            background-repeat:no-repeat;
+            background-position:center;
+            margin:0;
+            min-height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            flex-direction:column;
+            font-family:'Patrick Hand', cursive;
+            color:#2c261e;
+            padding:36px 16px;
+        }
+
+        .container{
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            flex-direction:column;
+        }
+
+        .eyebrow{
+            font-family:'Caveat', cursive;
+            font-size:20px;
+            color:#6c7b48;
+            margin:0;
+        }
+
+        h1{
+            font-family:'Caveat', cursive;
+            font-size:52px;
+            margin:0 0 6px;
+            color:#2c261e;
+        }
+
+        .score{
+            display:flex;
+            gap:26px;
+            align-items:center;
+            background:rgba(255,255,255,0.25);
+            border:1px solid rgba(255,255,255,0.45);
+            border-radius:15px;
+            box-shadow:0 8px 32px rgba(0,0,0,0.25);
+            margin-bottom:24px;
+            padding:8px 20px;
+        }
+
+        .stat{
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            min-width:64px;
+        }
+
+        .stat-label{
+            font-size:13px;
+            color:#5c5342;
+            text-decoration:underline #cf9f3c 1.5px;
+            text-underline-offset:3px;
+        }
+
+        .stat-value{
+            font-family:'Caveat', cursive;
+            font-size:32px;
+            font-weight:700;
+            color:#bd5e39;
+        }
+
+        .divider{
+            width:2px;
+            height:26px;
+            background:repeating-linear-gradient(
+                #5c5342 0 4px,
+                transparent 4px 8px
+            );
+            opacity:0.4;
+        }
+
+        .box{
+            background-color:rgba(255,255,255,0.5);
+            backdrop-filter:blur(15px) saturate(160%);
+            border:2px solid;
+            color:#2c261e;
+            border-radius:3px 14px 4px 16px / 14px 4px 16px 3px;
+            padding:22px;
+            position:relative;
+            box-shadow:
+                6px 6px 0 rgba(44,38,30,0.08),
+                0 18px 40px rgba(44,38,30,0.18);
+        }
+
+        .box::before{
+            content:"";
+            position:absolute;
+            inset:8px;
+            border:1.5px dashed;
+            color:#c8b587;
+            border-radius:2px 12px 3px 14px / 12px 3px 14px 2px;
+            pointer-events:none;
+        }
+
+        .the_grid{
+            display:grid;
+            grid-template-columns:repeat(4,1fr);
+            gap:12px;
+        }
+
+        .grid_item{
+            width:88px;
+            height:88px;
+            position:relative;
+            perspective:1000px;
+            cursor:pointer;
+            transform:rotate(var(--r,0deg));
+            transition:transform 0.15s ease;
+        }
+
+        /*ini biar mereng mereng*/
+        .grid_item:nth-child(3n){
+            --r:1.5deg;
+        }
+        .grid_item:nth-child(3n+1){
+            --r:-1.5deg;
+        }
+        .grid_item:nth-child(5n){
+            --r:-2deg;
+        }
+        .grid_item:nth-child(7n){
+            --r:2deg;
+        }
+        @media (min-width:480px){
+            .grid_item{
+                width:104px;
+                height:104px;
+            }
+        }
+
+        .grid_item:hover{
+            transform:
+                translateY(-5px)
+                rotate(var(--r,0deg));
+            cursor:pointer;
+        }
+
+        /*biar dua duanya have the same space*/
+        .grid_cover,
+        .card_image{
+            position:absolute;
+            width:100%;
+            height:100%;
+            top:0;
+            left:0;
+            border-radius:4px 10px 4px 10px;
+            backface-visibility:hidden;
+            transition:
+                transform 0.45s cubic-bezier(.4,.2,.2,1);
+        }
+
+        .grid_cover{
+            background:
+                rgba(245,226,192,0.7)
+                url('img/fatsagi.png')
+                no-repeat
+                center / 40px 40px;
+            border:2px solid;
+            color:#2c261e;
+            box-shadow:
+                2px 2px 0 rgba(44,38,30,0.15);
+            z-index:2;
+            transform:rotateY(0deg);
+        }
+
+        /*biar mutar balik*/
+        .card_image{
+            object-fit:contain;
+            padding:8px;
+            background:#fbf6ea;
+            border:2px solid;
+            color:#2c261e;
+            box-shadow:
+                2px 2px 0 rgba(44,38,30,0.15);
+            transform:rotateY(180deg);
+            z-index:1;
+        }
+
+        .grid_item.flipped .grid_cover{
+            transform:rotateY(180deg);
+        }
+        .grid_item.flipped .card_image{
+            transform:rotateY(0deg);
+        }
+        .grid_item:not(.flipped):hover .grid_cover{
+            border-color:#bd5e39;
+        }
+        /*matching cards, they will shrink and disappear*/
+        .grid_item.matched{
+            animation:settle 0.5s ease forwards;
+            pointer-events:none;
+        }
+        @keyframes settle{
+            0%{
+                transform:scale(1) rotate(var(--r,0deg));
+                opacity:1;
+            }
+            55%{
+                transform:scale(1.1) rotate(-4deg);
+            }
+            100%{
+                transform:scale(0.001) rotate(8deg);
+                opacity:0;
+            }
+        }
+        .animation-fade-in{
+            animation:fadeIn 2s forwards;
+        }
+        @keyframes fadeIn{
+            0%{
+                opacity:0;
+            }
+            70%{
+                opacity:0;
+            }
+            100%{
+                opacity:1;
+            }
+        }
+
+        .animation-flip{
+            animation:flip 0.45s forwards;
+        }
+
+        @keyframes flip{
+            0%{
+                transform:rotateY(0deg);
+            }
+            100%{
+                transform:rotateY(-180deg);
+            }
+        }
+
+        .hint{
+            margin-top:22px;
+            font-size:16px;
+            color:#5c5342;
+            max-width:320px;
+            text-align:center;
+            line-height:1.4;
+        }
+
+        .popup{
+            position:fixed;
+            inset:0;
+            width:100%;
+            height:100%;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(255,255,255,.25) 0 3px, transparent 4px),
+                radial-gradient(circle at 80% 30%, rgba(255,255,255,.2) 0 2px, transparent 3px),
+                radial-gradient(circle at 30% 80%, rgba(255,255,255,.2) 0 2px, transparent 3px),
+                rgba(44,38,30,0.48);
+            backdrop-filter:blur(5px);
+            z-index:10;
+            animation:popupFade .35s ease;
+        }
+
+        .popup.hidden{
+            display:none;
+        }
+
+        .panel{
+            position:relative;
+            width:min(360px, calc(100vw - 40px));
+            padding:42px 35px 35px;
+            text-align:center;
+            background:
+                linear-gradient(
+                    135deg,
+                    rgba(255,255,255,.78),
+                    rgba(247,239,220,.78)
+                );
+            backdrop-filter:blur(18px) saturate(150%);
+            border:2px solid #2c261e;
+            border-radius:
+                7px 20px 8px 18px /
+                20px 8px 18px 7px;
+            transform:rotate(-1.5deg);
+            box-shadow:
+                7px 7px 0 rgba(44,38,30,.13),
+                0 25px 70px rgba(44,38,30,.32);
+            animation:popupEnter .55s cubic-bezier(.2,.9,.25,1.3);
+        }
+
+        .panel::before{
+            content:"";
+            position:absolute;
+            inset:9px;
+            border:1.5px dashed #c8b587;
+            border-radius:
+                5px 16px 6px 14px /
+                16px 6px 14px 5px;
+            pointer-events:none;
+        }
+
+        .panel::after{
+            position:absolute;
+            top:-24px;
+            right:20px;
+            font-family:'Caveat',cursive;
+            font-size:38px;
+            color:#bd5e39;
+            transform:rotate(12deg);
+            animation:twinkle 1.8s ease-in-out infinite;
+        }
+
+        .panel h2::before{
+            display:block;
+            font-family:'Caveat',cursive;
+            font-size:38px;
+            line-height:.8;
+            color:#6c7b48;
+            margin-bottom:8px;
+            animation:floatIcon 2s ease-in-out infinite;
+        }
+
+        .panel h2{
+            position:relative;
+            z-index:1;
+            font-family:'Caveat',cursive;
+            font-size:38px;
+            margin:0 0 8px;
+            font-weight:700;
+            color:#2c261e;
+            transform:rotate(-1deg);
+        }
+
+        .panel p{
+            position:relative;
+            z-index:1;
+            color:#5c5342;
+            font-size:16px;
+            margin:0 0 25px;
+            line-height:1.5;
+        }
+
+        .panel .score{
+            position:relative;
+            z-index:1;
+            justify-content:center;
+            gap:22px;
+            margin:5px auto 25px;
+            padding:10px 18px;
+            background:rgba(255,255,255,.35);
+            border:1px dashed #c8b587;
+            border-radius:14px;
+            box-shadow:none;
+        }
+
+        button{
+            position:relative;
+            z-index:2;
+            font-family:'Patrick Hand',cursive;
+            font-size:18px;
+            background:#bd5e39;
+            border:2px solid #2c261e;
+            color:#fffaf0;
+            border-radius:
+                5px 14px 5px 14px /
+                14px 5px 14px 5px;
+            padding:10px 30px;
+            cursor:pointer;
+            transform:rotate(1deg);
+
+            box-shadow:
+                4px 4px 0 #2c261e;
+
+            transition:
+                transform .18s ease,
+                box-shadow .18s ease,
+                background .18s ease;
+        }
+
+
+        button:hover{
+            transform:
+                rotate(-1deg)
+                translateY(-3px)
+                scale(1.04);
+
+            box-shadow:
+                6px 7px 0 #2c261e;
+
+            background:#6c7b48;
+        }
+
+
+        button:active{
+            transform:
+                rotate(0deg)
+                translate(3px,3px);
+
+            box-shadow:
+                1px 1px 0 #2c261e;
+        }
+
+
+        /* =========================
+        ANIMATIONS
+        ========================= */
+
+        @keyframes popupFade{
+            from{
+                opacity:0;
+            }
+
+            to{
+                opacity:1;
+            }
+        }
+
+
+        @keyframes popupEnter{
+            0%{
+                opacity:0;
+                transform:
+                    scale(.7)
+                    rotate(-8deg)
+                    translateY(30px);
+            }
+
+            65%{
+                transform:
+                    scale(1.04)
+                    rotate(2deg)
+                    translateY(-4px);
+            }
+
+            100%{
+                opacity:1;
+                transform:
+                    scale(1)
+                    rotate(-1.5deg)
+                    translateY(0);
+            }
+        }
+
+
+        @keyframes floatIcon{
+            0%,100%{
+                transform:translateY(0) rotate(-5deg);
+            }
+
+            50%{
+                transform:translateY(-5px) rotate(5deg);
+            }
+        }
+
+
+        @keyframes twinkle{
+            0%,100%{
+                opacity:.45;
+                transform:rotate(12deg) scale(.9);
+            }
+
+            50%{
+                opacity:1;
+                transform:rotate(-8deg) scale(1.15);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- <p class="eyebrow">puzzzle</p> -->
+        <h1>Puzzzle</h1>
+        <div class="score">
+
+            <div class="stat">
+                <span class="stat-label">time</span>
+                <span class="stat-value" id="score">0.0</span>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="stat">
+                <span class="stat-label">moves</span>
+                <span class="stat-value" id="moves">0</span>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="stat">
+                <span class="stat-label">pairs</span>
+                <span class="stat-value">
+                    <span id="pairs">0</span>/8
+                </span>
+            </div>
+
+        </div>
+
+        <div class="box">
+            <div class="the_grid">
+
+                <div class="grid_item" id="item1" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+
+                <div class="grid_item" id="item2" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+
+                <div class="grid_item" id="item3" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+
+                <div class="grid_item" id="item4" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+
+                <div class="grid_item" id="item5" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+
+                <div class="grid_item" id="item6" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+
+                <div class="grid_item" id="item7" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+                <div class="grid_item" id="item8" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+                <div class="grid_item" id="item9" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+                <div class="grid_item" id="item10" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+                <div class="grid_item" id="item11" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+                <div class="grid_item" id="item12" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+                <div class="grid_item" id="item13" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+                <div class="grid_item" id="item14" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+                <div class="grid_item" id="item15" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+                <div class="grid_item" id="item16" onclick="onTouch(this)">
+                    <div class="grid_cover"></div>
+                    <img class="card_image">
+                </div>
+
+            </div>
+        </div>
+        <p class="hint">
+            Flip the cards to find their matching pairs.
+        </p>
+    </div>
+
+    <!-- start popup -->
+    <div class="popup" id="start_popup">
+        <div class="panel">
+            <h2>Click to start!</h2>
+            <p>
+                Pair it as fast as you can.
+            </p>
+            <button onclick="ready(this)">
+                Let's go!
+            </button>
+        </div>
+    </div>
+
+    <!-- win popup -->
+    <div class="popup hidden" id="win_popup">
+        <div class="panel">
+            <h2>Field cleared!</h2>
+            <p>You found all of the matching pairs!!</p>
+
+            <div class="score">
+                <div class="stat">
+                    <span class="stat-label">time</span>
+                    <span class="stat-value" id="final_time">
+                        0.0
+                    </span>
+                </div>
+                <div class="divider"></div>
+                <div class="stat">
+                    <span class="stat-label">moves</span>
+                    <span class="stat-value" id="final_moves">
+                        0
+                    </span>
+                </div>
+            </div>
+            <button onclick="resetGame()">
+                Play again
+            </button>
+        </div>
+    </div>
+
+<script>
+    //song
+    var start_song = new Audio('sounds/start.mp3');
+    var play_song = new Audio('sounds/background.mp3');
+
+    play_song.loop = true;
+    play_song.volume = 0.5;
+
+    //individual sounds for each card
+    var sounds = {
+        'img/usagi.png': new Audio('sounds/usagi.mp3'),
+        'img/chii.png': new Audio('sounds/chii.mp3'),
+        //'img/kani.png': new Audio('sounds/kani.mp3'),
+        'img/kurimanju.png': new Audio('sounds/kurimanju.mp3'),
+        'img/momonga.png': new Audio('sounds/momonga1.mp3'),
+        'img/rakko.png': new Audio('sounds/rakko.mp3'),
+        'img/shisa.png': new Audio('sounds/shisa.mp3'),
+        'img/hachi.png': new Audio('sounds/hachi.mp3')
+    };
+
+    var match_sound =
+        new Audio('sounds/match1.mp3');
+
+    //states/flag
+    var playing = false;
+    var game_over = false;
+    var lock_board = false;
+
+    //score, moves, pairs
+    var playing_time = 0;
+    var moves = 0;
+    var object_destroyed = 0;
+
+    //track clicked objects
+    var object_counter = 0;
+
+    //save the clicked objects and their images
+    var object_tracker = [
+        {
+            'element':null,
+            'image':null
+        }, {
+            'element':null,
+            'image':null
+        }
+    ];
+
+    //var images
+    var images = [
+        'img/usagi.png',
+        'img/chii.png',
+        'img/kani.png',
+        'img/kurimanju.png',
+        'img/momonga.png',
+        'img/rakko.png',
+        'img/shisa.png',
+        'img/hachi.png'
+    ];
+
+    //shuffle
+    function shuffle(array){
+        for(
+            var i = array.length - 1;
+            i > 0;
+            i--
+        ){
+            var j =
+                Math.floor(
+                    Math.random() * (i + 1)
+                );
+            var temp = array[i];
+            array[i] = array[j];
+            array[j] = temp;
+        }
+        return array;
+    }
+
+
+    //select all grids
+    var griditems =
+        document.querySelectorAll('.grid_item');
+
+    //create deck of cards, 2 of each image
+    var deck =
+        images.concat(images);
+
+    shuffle(deck);
+
+    //assign random images to each grid item
+    griditems.forEach(
+        function(the_grid, index){
+            the_grid.dataset.image =
+                deck[index];
+            the_grid.querySelector(
+                '.card_image'
+            ).src =
+                deck[index];
+        }
+    );
+
+    //touch function
+    function onTouch(el){
+
+        //don't allow clicks after game ends
+        if(game_over){
+            return;
+        }
+
+        //prevent clicking while cards are being compared
+        if(lock_board){
+            return;
+        }
+
+        //don't allow the same card to be clicked twice
+        if(
+            object_tracker[0].element === el){
+            return;
+        }
+
+        //don't allow already matched cards to be clicked
+        if(
+            el.classList.contains('matched')){
+            return;
+        }
+
+        //start game when first card is clicked
+        if(!playing){
+            playing = true;
+        }
+
+        //save the clicked card and its image
+        if(object_counter < 2){
+            object_tracker[
+                object_counter
+            ].element = el;
+            object_tracker[
+                object_counter
+            ].image =
+                el.dataset.image;
+            object_counter++;
+        }
+
+        //flip the card
+        el.classList.add('flipped');
+
+        //play the sound of the clicked card
+        playSound(
+            sounds[el.dataset.image]);
+
+        //first card, just return and wait for the second card
+        if(object_counter === 1){
+            return;
+        }
+
+        //2nd card, check for match
+        moves++;
+        document.getElementById(
+            'moves'
+        ).innerText = moves;
+
+        //lock board so u can't click third card
+        lock_board = true;
+
+        //delay before it flips back
+        setTimeout(
+            function(){
+                checkMatch();
+            },
+            200
+        );
+    }
+
+    //check match function
+    function checkMatch(){
+        var first =
+            object_tracker[0].element;
+        var second =
+            object_tracker[1].element;
+        var first_image =
+            object_tracker[0].image;
+        var second_image =
+            object_tracker[1].image;
+
+        //if thats a match, play the match sound and hide the cards
+        if(first_image === second_image){
+            playSound(match_sound);
+            first.classList.add(
+                'matched'
+            );
+            second.classList.add(
+                'matched'
+            );
+            object_destroyed += 2;
+            var pairs =
+                object_destroyed / 2;
+
+            document.getElementById(
+                'pairs'
+            ).innerText = pairs;
+
+            //to reset tracker
+            object_tracker[0].element =
+                null;
+            object_tracker[0].image =
+                null;
+            object_tracker[1].element =
+                null;
+            object_tracker[1].image =
+                null;
+            object_counter = 0;
+            lock_board = false;
+
+            //game over, show popup
+            if(
+                object_destroyed ===
+                griditems.length
+            ){
+                game_over = true;
+                playing = false;
+                document.getElementById(
+                    'final_time'
+                ).innerText =
+                    (
+                        playing_time / 10
+                    ).toFixed(1);
+                document.getElementById(
+                    'final_moves'
+                ).innerText =
+                    moves;
+                play_song.pause();
+                play_song.currentTime = 0;
+                document.getElementById(
+                    'win_popup'
+                ).classList.remove(
+                    'hidden'
+                );
+            }
+        }
+
+        //non matching cards, flip them back over after a short delay
+        else{
+            playSound(
+                sounds[second_image]
+            );
+            setTimeout(
+                function(){
+                    //flip the cards back over
+                    first.classList.remove(
+                        'flipped'
+                    );
+                    second.classList.remove(
+                        'flipped'
+                    );
+
+                    //reset tracker
+                    object_tracker[0].element =
+                        null;
+                    object_tracker[0].image =
+                        null;
+                    object_tracker[1].element =
+                        null;
+                    object_tracker[1].image =
+                        null;
+                    object_counter = 0;
+                    lock_board = false;
+                },
+                700
+            );
+        }
+    }
+
+    //time
+    setInterval(
+        timespan,
+        100
+    );
+
+    //to update the time
+    function timespan(){
+        if(playing){
+            playing_time++;
+            document.getElementById(
+                'score'
+            ).innerText =
+                (
+                    playing_time / 10
+                ).toFixed(1);
+        }
+    }
+
+    //start game function
+    function ready(el){
+        document.getElementById(
+            'start_popup'
+        ).style.display = 'none';
+        playSound(start_song);
+        play_song.currentTime = 0;
+        play_song.play().catch(
+            function(){
+            }
+        );
+    }
+
+    //play sound function
+    function playSound(sound){
+        if(!sound){
+            return;
+        }
+        sound.currentTime = 0;
+        sound.play().catch(
+            function(){
+            }
+        );
+    }
+
+    //reset game
+    function resetGame(){
+        playing = false;
+        game_over = false;
+        lock_board = false;
+        playing_time = 0;
+        moves = 0;
+        object_destroyed = 0;
+        object_counter = 0;
+
+        //to reset tracker
+        object_tracker[0].element =
+            null;
+        object_tracker[0].image =
+            null;
+        object_tracker[1].element =
+            null;
+        object_tracker[1].image =
+            null;
+
+        //reset score, moves, pairs
+        document.getElementById(
+            'score'
+        ).innerText = '0.0';
+        document.getElementById(
+            'moves'
+        ).innerText = '0';
+        document.getElementById(
+            'pairs'
+        ).innerText = '0';
+
+        //hide win popup
+        document.getElementById(
+            'win_popup'
+        ).classList.add(
+            'hidden'
+        );
+
+        //stop mussic
+        play_song.pause();
+        play_song.currentTime = 0;
+
+        //create a new shuffled deck
+        var new_deck =
+            images.concat(images);
+        shuffle(new_deck);
+
+        //reset every card if..
+        griditems.forEach(
+            function(the_grid, index){
+                the_grid.classList.remove(
+                    'flipped'
+                );
+                the_grid.classList.remove(
+                    'matched'
+                );
+                the_grid.style.visibility =
+                    'visible';
+                the_grid.dataset.image =
+                    new_deck[index];
+                the_grid.querySelector(
+                    '.card_image'
+                ).src =
+                    new_deck[index];
+            }
+        );
+
+        //show start popup
+        document.getElementById(
+            'start_popup'
+        ).style.display = 'flex';
+    }
+</script>
+</body>
+</html>
